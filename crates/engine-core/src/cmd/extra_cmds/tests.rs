@@ -1132,6 +1132,16 @@ fn pasted_layer_style_lands_in_canonical_order() {
     s.execute("layer.layerStyle.dropShadow", json!({})).unwrap();
     s.execute("layer.layerStyle.colorOverlay", json!({"color": "#ff8000"})).unwrap();
     s.execute("layer.layerStyle.copyLayerStyle", json!({})).unwrap();
+    // Copy takes the source layer's list, which `set_effect` already stored in canonical order.
+    // A client can write the public style clipboard directly, so reverse it: the paste's own
+    // sort is then what puts the order right, and this test fails if that sort goes away.
+    let clip = s.style_clipboard.as_mut().expect("copied");
+    clip.effects.items.reverse();
+    assert_eq!(
+        clip.effects.items.iter().map(photocraft_doc::Effect::label).collect::<Vec<_>>(),
+        ["Drop Shadow", "Color Overlay"],
+        "the clipboard holds the noncanonical order the paste has to sort"
+    );
     s.execute("layer.new.layer", json!({})).unwrap();
     let target = active(&s).id;
     s.execute("layer.layerStyle.pasteLayerStyle", json!({"layer": target.0})).unwrap();
